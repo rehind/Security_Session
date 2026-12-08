@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>Product Photo Studio</title>
+<style>
+:root{--bg:#0b0d12;--panel:#161a22;--line:#262c38;--txt:#f2f4f8;--mut:#8b94a7;--acc:#3b82f6;--acc2:#22d3ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.screen.on{display:flex}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+/* camera */
+#cam{background:var(--bg)}
+.camera-brand{padding:18px 20px}
+.brand{font-weight:700;letter-spacing:.2px;display:flex;gap:8px;align-items:center;text-shadow:0 1px 6px #000a}
+.brand i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.camera-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
+.camera-icon{width:82px;height:82px;border-radius:26px;background:linear-gradient(135deg,#3b82f633,#22d3ee22);display:grid;place-items:center}
+.camera-icon svg{width:38px;height:38px}
+.camera-main h1{font-size:clamp(26px,7vw,34px);margin:0}
+.camera-main p{color:var(--mut);max-width:320px;line-height:1.5;margin:0}
+#takePhoto{width:min(100%,320px)}
+.camera-note{font-size:12px}
+.btn{padding:14px 22px;border-radius:14px;background:linear-gradient(135deg,var(--acc),#6366f1);font-weight:600}
+.btn.ghost{background:var(--panel);border:1px solid var(--line)}
+/* busy */
+#busy{align-items:center;justify-content:center;gap:22px;text-align:center;padding:30px}
+.spin{width:64px;height:64px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--acc2);animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.pbar{width:min(280px,80vw);height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .2s}
+#busyTxt{font-weight:600}
+#busySub{color:var(--mut);font-size:13px;max-width:300px}
+/* result */
+#res header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+#res header h1{font-size:17px;margin:0}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{padding:7px 14px;border-radius:9px;font-size:13px;color:var(--mut)}
+.seg button.on{background:var(--acc);color:#fff}
+.stage{flex:1;min-height:0;margin:0 14px;border-radius:18px;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;position:relative;
+ background:conic-gradient(#2a303c 25%,#1d222b 0 50%,#2a303c 0 75%,#1d222b 0) 0 0/20px 20px}
+.stage.light{background:#fff}
+.stage img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.tag{position:absolute;left:10px;bottom:10px;font-size:11px;background:#000a;padding:4px 9px;border-radius:20px;color:#fff}
+.sheet{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.opts{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.opts::-webkit-scrollbar{display:none}
+.opt{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.opt label{font-size:11px;color:var(--mut)}
+.chips{display:flex;gap:4px}
+.chips button{padding:6px 10px;border-radius:9px;font-size:12px;background:#0000;border:1px solid var(--line);color:var(--mut)}
+.chips button.on{border-color:var(--acc);color:#fff;background:#3b82f633}
+.opt input[type=range]{width:120px;accent-color:var(--acc)}
+.opt input[type=color]{width:34px;height:30px;border:0;background:none;padding:0}
+.acts{display:flex;gap:8px}
+.acts .btn{flex:1;text-align:center}
+.acts .sq{flex:0 0 auto;padding:14px 18px}
+#info{font-size:12px;color:var(--mut);text-align:center}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+
+<!-- CAMERA -->
+<section id="cam" class="screen on">
+  <header class="camera-brand">
+    <div class="brand"><i></i>Product Photo Studio</div>
+  </header>
+  <main class="camera-main">
+    <div class="camera-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3"/></svg>
+    </div>
+    <h1>Take a product photo</h1>
+    <p>Tap below to open your phone’s rear camera and capture your product.</p>
+    <button class="btn" id="takePhoto" type="button">Take photo</button>
+    <p class="camera-note">On iPhone, open this page in Safari. If prompted, allow camera access.</p>
+  </main>
+</section>
+
+<!-- PROCESSING -->
+<section id="busy" class="screen">
+  <div class="spin"></div>
+  <div><span id="busyTxt">Preparing…</span><span id="busyTime" style="color:var(--mut);font-weight:400"></span></div>
+  <div class="pbar"><i id="pfill"></i></div>
+  <div id="busySub">The first run downloads the AI model (~40 MB). After that it is cached and fast.</div>
+  <button class="btn ghost" id="busyBack" style="display:none">← Back to camera</button>
+</section>
+
+<!-- RESULT -->
+<section id="res" class="screen">
+  <header>
+    <h1>Your product</h1>
+    <div class="seg" id="view"><button data-v="after" class="on">Result</button><button data-v="before">Original</button></div>
+  </header>
+  <div class="stage" id="stage"><img id="out" alt="Result"><span class="tag" id="tag"></span></div>
+  <div class="sheet">
+    <div class="opts">
+      <div class="opt"><label>Size (longest side)</label>
+        <div class="chips" id="cSize"><button data-v="1500">1500</button><button data-v="2048" class="on">2048</button><button data-v="3072">3072</button></div></div>
+      <div class="opt"><label>Background</label>
+        <div class="chips" id="cBg"><button data-v="t" class="on">Transparent</button><button data-v="#ffffff">White</button><button data-v="c">Color</button><input type="color" id="bgc" value="#f1f5f9"></div></div>
+      <div class="opt"><label>Auto-crop</label>
+        <div class="chips" id="cCrop"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
+      <div class="opt"><label>Square canvas</label>
+        <div class="chips" id="cSq"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
+      <div class="opt"><label>Text clarity</label><input type="range" id="sharp" min="0" max="2" step="0.1" value="1"></div>
+    </div>
+    <div id="info"></div>
+    <div class="acts">
+      <button class="btn ghost sq" id="again">↺ New</button>
+      <button class="btn ghost sq" id="share" style="display:none">Share</button>
+      <button class="btn" id="dl">Download PNG</button>
+    </div>
+  </div>
+</section>
+
+<input type="file" id="fileCam" accept="image/*" capture="environment">
+
+<script type="module">
+const $ = s => document.querySelector(s);
+const screens = {cam:$('#cam'), busy:$('#busy'), res:$('#res')};
+const show = n => { for (const k in screens) screens[k].classList.toggle('on', k===n); };
+
+/* ---------- phone camera ---------- */
+$('#takePhoto').onclick = () => $('#fileCam').click();
+$('#fileCam').onchange = e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) handle(f);
+};
+
+/* ---------- state ---------- */
+let src=null, maskBmp=null, bbox=null, origURL=null, outURL=null, outBlob=null, busy=false, timer=null;
+const opt = {size:2048, bg:'t', crop:1, sq:1, sharp:1};
+
+let tick=null, aiPromise=null;
+function loadAI(){
+  if (aiPromise) return aiPromise;
+  aiPromise = (async()=>{
+    if (location.protocol==='file:' || navigator.onLine===false) { /* just continue; errors below explain */ }
+    const fails=[];
+    let T=null;
+    for (const u of ['https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2','https://fastly.jsdelivr.net/npm/@huggingface/transformers@3.0.2','https://esm.sh/@huggingface/transformers@3.0.2']){
+      try{ progress('Loading AI engine…','Fetching the AI library',.1); T = await import(u); break; }catch(e){ fails.push('library ('+new URL(u).host+')'); }
+    }
+    if (!T) throw new Error('Could not download the AI library from any server ('+fails.join(', ')+'). The page may be blocked from using the internet (for example inside a preview window), or your connection/VPN blocks cdn.jsdelivr.net. Open the file directly in Chrome with internet on.');
+    T.env.allowLocalModels = false;
+    const cb = e => { if (e.status==='progress' && e.progress!=null) progress('Downloading AI model…', 'Only needed once, then it is cached', .1 + .55*(e.progress/100)); };
+    let model=null;
+    for (const host of ['https://huggingface.co/','https://hf-mirror.com/']){
+      try{
+        T.env.remoteHost = host;
+        progress('Downloading AI model…','Connecting to '+new URL(host).host,.12);
+        model = await T.AutoModel.from_pretrained('briaai/RMBG-1.4', { config:{model_type:'custom'}, dtype:'q8', device:'wasm', progress_callback:cb });
+        break;
+      }catch(e){ fails.push('model ('+new URL(host).host+': '+(e?.message||e)+')'); }
+    }
+    if (!model) throw new Error('Could not download the AI model ('+fails.join('; ')+'). Check your internet or VPN, then try again.');
+    const processor = await T.AutoProcessor.from_pretrained('briaai/RMBG-1.4', { config:{
+      do_normalize:true, do_pad:false, do_rescale:true, do_resize:true,
+      image_mean:[0.5,0.5,0.5], feature_extractor_type:'ImageFeatureExtractor',
+      image_std:[1,1,1], resample:2, rescale_factor:0.00392156862745098,
+      size:{width:1024,height:1024} }});
+    return { model, processor, RawImage:T.RawImage };
+  })().catch(e=>{ aiPromise=null; throw e; });
+  return aiPromise;
+}
+const withTimeout=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
+$('#busyBack').onclick=()=>{ document.querySelector('#busy .spin').style.display=''; $('#busyBack').style.display='none'; show('cam'); };
+function progress(t, sub, p){ document.querySelector('#busy .spin').style.display=''; $('#busyBack').style.display='none'; $('#busyTxt').textContent = t; if (sub) $('#busySub').textContent = sub; if (p!=null) $('#pfill').style.width = Math.round(p*100)+'%'; }
+
+let imglyP=null;
+async function maskImgly(wb){
+  progress('Loading AI engine…','Engine A: fetching the model',.15);
+  imglyP = imglyP || import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
+  const mod = await withTimeout(imglyP, 60000, 'could not load library');
+  const cut = await withTimeout(mod.removeBackground(wb,{
+    model:'isnet_quint8', device:'cpu', proxyToWorker:false, output:{format:'image/png'},
+    progress:(key,cur,total)=>{
+      if (key.startsWith('fetch')) progress('Downloading AI model…','Only needed once, then it is cached',.15+.5*(cur/(total||1)));
+      else progress('Removing background…','Cutting out your product (10–40 s on a phone)',.7);
+    }}), 240000, 'took too long');
+  return createImageBitmap(cut);
+}
+async function maskHF(wb){
+  const ai = await withTimeout(loadAI(), 300000, 'could not load the model');
+  progress('Removing background…','Cutting out your product (10–40 s on a phone)',.7);
+  const wurl = URL.createObjectURL(wb);
+  const image = await ai.RawImage.fromURL(wurl);
+  URL.revokeObjectURL(wurl);
+  const { pixel_values } = await ai.processor(image);
+  const { output } = await withTimeout(ai.model({ input: pixel_values }), 240000, 'took too long');
+  const mask = await ai.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(image.width, image.height);
+  const mk = document.createElement('canvas'); mk.width=image.width; mk.height=image.height;
+  const mkx = mk.getContext('2d'); const mid = mkx.createImageData(mk.width, mk.height);
+  for (let i=0;i<mask.data.length;i++) mid.data[i*4+3] = mask.data[i];
+  mkx.putImageData(mid,0,0);
+  return createImageBitmap(mk);
+}
+let engineName='';
+async function maskClassic(wb){
+  progress('Basic mode…','AI engines are blocked here, so using the offline cut-out',.7);
+  const bm = await createImageBitmap(wb); const w=bm.width, h=bm.height, N=w*h;
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(bm,0,0);
+  const px=x.getImageData(0,0,w,h).data;
+  const lt=new Float32Array(256); for(let v=0;v<256;v++){const u=v/255; lt[v]=u<=0.04045?u/12.92:Math.pow((u+0.055)/1.055,2.4);}
+  const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;
+  const lab=new Float32Array(N*3);
+  for(let i=0;i<N;i++){
+    const r=lt[px[i*4]],g=lt[px[i*4+1]],b=lt[px[i*4+2]];
+    const fx=f((0.4124*r+0.3576*g+0.1805*b)/0.95047), fy=f(0.2126*r+0.7152*g+0.0722*b), fz=f((0.0193*r+0.1192*g+0.9505*b)/1.08883);
+    lab[i*3]=116*fy-16; lab[i*3+1]=500*(fx-fy); lab[i*3+2]=200*(fy-fz);
+  }
+  // background colour(s) from the image border
+  const border=[], B=3;
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++) if(xx<B||y<B||xx>=w-B||y>=h-B) border.push(y*w+xx);
+  const hist=new Map();
+  for(const i of border){
+    const L=lab[i*3],a=lab[i*3+1],b=lab[i*3+2];
+    const k=(((L/8)|0)*64+(((a+128)/8)|0))*64+(((b+128)/8)|0);
+    let e=hist.get(k); if(!e){e={n:0,L:0,a:0,b:0};hist.set(k,e);} e.n++; e.L+=L; e.a+=a; e.b+=b;
+  }
+  const top=[...hist.values()].sort((p,q)=>q.n-p.n);
+  const cents=[top[0]]; if(top[1] && top[1].n>=.2*border.length) cents.push(top[1]);
+  const cs=cents.map(e=>[e.L/e.n,e.a/e.n,e.b/e.n]);
+  const dist=i=>{ let m=1e9; for(const c of cs){ const dl=(lab[i*3]-c[0])*.6, da=lab[i*3+1]-c[1], db=lab[i*3+2]-c[2]; const d=Math.sqrt(dl*dl+da*da+db*db); if(d<m)m=d; } return m; };
+  const bd=border.map(dist).sort((p,q)=>p-q);
+  const p85=bd[Math.floor(bd.length*.85)];
+  const T=Math.min(42,Math.max(14,p85*1.5+6));
+  // flood fill the background from the border
+  const bg=new Uint8Array(N), stack=new Int32Array(N); let sp=0;
+  for(const i of border) if(!bg[i] && dist(i)<T){ bg[i]=1; stack[sp++]=i; }
+  while(sp){
+    const i=stack[--sp], xx=i%w, y=(i/w)|0;
+    const nb=[xx>0?i-1:-1, xx<w-1?i+1:-1, y>0?i-w:-1, y<h-1?i+w:-1];
+    for(const j of nb) if(j>=0 && !bg[j] && dist(j)<T){ bg[j]=1; stack[sp++]=j; }
+  }
+  // keep only the main object(s)
+  const lbl=new Int32Array(N), areas=[0]; let nl=0;
+  for(let i0=0;i0<N;i0++){
+    if(bg[i0]||lbl[i0]) continue;
+    nl++; let a=0; lbl[i0]=nl; sp=0; stack[sp++]=i0;
+    while(sp){
+      const i=stack[--sp]; a++; const xx=i%w, y=(i/w)|0;
+      const nb=[xx>0?i-1:-1, xx<w-1?i+1:-1, y>0?i-w:-1, y<h-1?i+w:-1];
+      for(const j of nb) if(j>=0 && !bg[j] && !lbl[j]){ lbl[j]=nl; stack[sp++]=j; }
+    }
+    areas.push(a);
+  }
+  const big=Math.max(...areas);
+  if(big<N*.02 || big>N*.97) throw new Error('could not separate the product from the background — use a plain background that contrasts with the product');
+  let m=new Float32Array(N);
+  for(let i=0;i<N;i++) m[i]=(lbl[i] && areas[lbl[i]]>=big*.2)?1:0;
+  for(let pass=0;pass<2;pass++){      // soften edges
+    const o=new Float32Array(N);
+    for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){
+      let sum=0,n=0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){ const X=xx+dx,Y=y+dy; if(X>=0&&Y>=0&&X<w&&Y<h){sum+=m[Y*w+X];n++;} }
+      o[y*w+xx]=sum/n;
+    }
+    m=o;
+  }
+  const out=x.createImageData(w,h);
+  for(let i=0;i<N;i++) out.data[i*4+3]=m[i]*255;
+  x.putImageData(out,0,0);
+  return createImageBitmap(c);
+}
+async function getMask(wb){
+  const errs=[];
+  try{ const r=await maskImgly(wb); engineName='AI cut-out'; return r; }catch(e){ console.error(e); errs.push('Engine A: '+(e?.message||e)); }
+  try{ const r=await maskHF(wb); engineName='AI cut-out'; return r; }catch(e){ console.error(e); errs.push('Engine B: '+(e?.message||e)); }
+  try{ const r=await maskClassic(wb); engineName='Basic mode (works best on plain backgrounds)'; return r; }catch(e){ console.error(e); errs.push('Basic mode: '+(e?.message||e)); }
+  throw new Error(errs.join('  ||  '));
+}
+
+async function handle(blob){
+  show('busy'); progress('Reading photo…', 'Preparing your image', .05);
+  try{
+    let bmp = await createImageBitmap(blob, {imageOrientation:'from-image'});
+    const L = Math.max(bmp.width,bmp.height);
+    if (L > 4096){ const k = 4096/L; bmp = await createImageBitmap(blob,{imageOrientation:'from-image',resizeWidth:Math.round(bmp.width*k),resizeHeight:Math.round(bmp.height*k),resizeQuality:'high'}); }
+    src = bmp;
+    if (origURL) URL.revokeObjectURL(origURL);
+    origURL = URL.createObjectURL(blob);
+
+    // work copy for the AI model
+    const k = Math.min(1, 1024/Math.max(src.width,src.height));
+    const w = Math.round(src.width*k), h = Math.round(src.height*k);
+    const wc = document.createElement('canvas'); wc.width=w; wc.height=h;
+    const wx = wc.getContext('2d'); wx.imageSmoothingQuality='high'; wx.drawImage(src,0,0,w,h);
+    const wb = await new Promise(r => wc.toBlob(r,'image/jpeg',.92));
+
+    progress('Loading AI engine…', 'Fetching the model files', .1);
+    const t0 = Date.now();
+    tick = setInterval(()=>{ $('#busyTime').textContent = ' · ' + Math.round((Date.now()-t0)/1000) + 's'; }, 500);
+    maskBmp = await getMask(wb);
+    clearInterval(tick);
+    progress('Enhancing quality…', 'Upscaling and sharpening text', .9);
+
+    // bounding box of the subject (normalized)
+    const mc = document.createElement('canvas'); mc.width=maskBmp.width; mc.height=maskBmp.height;
+    const mx = mc.getContext('2d',{willReadFrequently:true}); mx.drawImage(maskBmp,0,0);
+    const d = mx.getImageData(0,0,mc.width,mc.height).data;
+    let x0=1e9,y0=1e9,x1=-1,y1=-1;
+    for (let y=0;y<mc.height;y++) for (let x=0;x<mc.width;x++) if (d[(y*mc.width+x)*4+3]>40){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+    bbox = x1<0 ? [0,0,1,1] : [x0/mc.width, y0/mc.height, (x1+1)/mc.width, (y1+1)/mc.height];
+
+    show('res'); await compose();
+  }catch(err){
+    clearInterval(tick);
+    console.error(err);
+    show('busy');
+    document.querySelector('#busy .spin').style.display='none';
+    $('#busyTxt').textContent = 'Something went wrong';
+    $('#busySub').textContent = String(err?.message || err);
+    $('#busyTime').textContent = '';
+    $('#busyBack').style.display = '';
+  }
+}
+
+/* ---------- image processing ---------- */
+function boxPass(s,dst,w,h,r,horiz){
+  const n = horiz?w:h, lines = horiz?h:w, step = horiz?4:4*w, ls = horiz?4*w:4, win = 2*r+1;
+  for (let l=0;l<lines;l++){ const base=l*ls;
+    for (let c=0;c<3;c++){
+      let sum=0; for (let i=-r;i<=r;i++) sum += s[base+Math.min(n-1,Math.max(0,i))*step+c];
+      for (let i=0;i<n;i++){
+        dst[base+i*step+c] = sum/win;
+        sum += s[base+Math.min(n-1,i+r+1)*step+c] - s[base+Math.max(0,i-r)*step+c];
+      }
+    }
+  }
+}
+function blurRGBA(data,w,h,r){
+  const a = new Uint8ClampedArray(data.length), b = new Uint8ClampedArray(data.length);
+  boxPass(data,a,w,h,r,true); boxPass(a,b,w,h,r,false);
+  boxPass(b,a,w,h,r,true); boxPass(a,b,w,h,r,false);
+  return b;
+}
+
+async function compose(){
+  if (!src || !maskBmp) return;
+  const W = src.width, H = src.height;
+  let [bx0,by0,bx1,by1] = bbox;
+  let rx=0, ry=0, rw=W, rh=H;
+  if (opt.crop){
+    const x0=bx0*W, y0=by0*H, w=(bx1-bx0)*W, h=(by1-by0)*H, pad=.07*Math.max(w,h);
+    rx=x0-pad; ry=y0-pad; rw=w+2*pad; rh=h+2*pad;
+  }
+  if (opt.sq){ const s=Math.max(rw,rh); rx -= (s-rw)/2; ry -= (s-rh)/2; rw=s; rh=s; }
+  const scale = opt.size/Math.max(rw,rh);
+  const oW = Math.max(1,Math.round(rw*scale)), oH = Math.max(1,Math.round(rh*scale));
+
+  // image layer (smooth high-quality scaling)
+  const ic = document.createElement('canvas'); ic.width=oW; ic.height=oH;
+  const ix = ic.getContext('2d',{willReadFrequently:true});
+  ix.imageSmoothingEnabled=true; ix.imageSmoothingQuality='high';
+  const steps = scale>1.6 ? 2 : 1;           // two-stage upscale looks cleaner
+  if (steps===2){
+    const mid = document.createElement('canvas'); const ms=Math.sqrt(scale);
+    mid.width=Math.round(W*ms); mid.height=Math.round(H*ms);
+    const mxx=mid.getContext('2d'); mxx.imageSmoothingQuality='high'; mxx.drawImage(src,0,0,mid.width,mid.height);
+    ix.drawImage(mid,-rx*scale,-ry*scale,W*scale,H*scale);
+  } else ix.drawImage(src,-rx*scale,-ry*scale,W*scale,H*scale);
+  const img = ix.getImageData(0,0,oW,oH), px = img.data;
+
+  // mask layer
+  const mc = document.createElement('canvas'); mc.width=oW; mc.height=oH;
+  const mx = mc.getContext('2d',{willReadFrequently:true});
+  mx.imageSmoothingEnabled=true; mx.imageSmoothingQuality='high';
+  mx.drawImage(maskBmp,-rx*scale,-ry*scale,W*scale,H*scale);
+  const md = mx.getImageData(0,0,oW,oH).data;
+
+  // enhance: unsharp mask (text clarity) + slight contrast & vibrance
+  const amt = opt.sharp;
+  if (amt>0){
+    const r = Math.max(1, Math.round(Math.max(oW,oH)/900));
+    const bl = blurRGBA(px,oW,oH,r);
+    for (let i=0;i<px.length;i+=4) for (let c=0;c<3;c++){ const o=px[i+c]; px[i+c] = o + amt*1.2*(o-bl[i+c]); }
+  }
+  for (let i=0;i<px.length;i+=4){
+    let r=px[i],g=px[i+1],b=px[i+2];
+    r=(r-128)*1.05+128; g=(g-128)*1.05+128; b=(b-128)*1.05+128;
+    const l=.299*r+.587*g+.114*b, sat=1.08;
+    px[i]=l+(r-l)*sat; px[i+1]=l+(g-l)*sat; px[i+2]=l+(b-l)*sat;
+    // refined edge alpha
+    let t=(md[i+3]/255-.12)/.76; t=t<0?0:t>1?1:t; px[i+3]=t*t*(3-2*t)*255;
+  }
+  ix.putImageData(img,0,0);
+
+  // background
+  let final = ic;
+  const bg = opt.bg==='t' ? null : (opt.bg==='c' ? $('#bgc').value : opt.bg);
+  if (bg){ const f=document.createElement('canvas'); f.width=oW; f.height=oH; const fx=f.getContext('2d'); fx.fillStyle=bg; fx.fillRect(0,0,oW,oH); fx.drawImage(ic,0,0); final=f; }
+
+  outBlob = await new Promise(r => final.toBlob(r,'image/png'));
+  if (outURL) URL.revokeObjectURL(outURL);
+  outURL = URL.createObjectURL(outBlob);
+  $('#info').textContent = `${oW} × ${oH}px · PNG · ${(outBlob.size/1048576).toFixed(1)} MB` + (engineName?' · '+engineName:'');
+  setView(currentView);
+}
+
+/* ---------- result UI ---------- */
+let currentView='after';
+function setView(v){
+  currentView=v;
+  document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#out').src = v==='after' ? outURL : origURL;
+  $('#tag').textContent = v==='after' ? (opt.bg==='t'?'Transparent PNG':'PNG') : 'Original';
+  $('#stage').classList.toggle('light', v==='before');
+}
+$('#view').onclick = e => { const b=e.target.closest('button'); if (b) setView(b.dataset.v); };
+
+function chips(id,key,conv){
+  $(id).onclick = e => {
+    const b=e.target.closest('button'); if(!b) return;
+    $(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+    opt[key]=conv?conv(b.dataset.v):b.dataset.v; redo();
+  };
+}
+chips('#cSize','size',Number); chips('#cBg','bg'); chips('#cCrop','crop',Number); chips('#cSq','sq',Number);
+$('#bgc').oninput = () => { opt.bg='c'; $('#cBg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v==='c')); redo(); };
+$('#sharp').oninput = e => { opt.sharp=+e.target.value; redo(); };
+function redo(){ clearTimeout(timer); timer=setTimeout(()=>{ currentView='after'; compose(); },150); }
+
+$('#dl').onclick = () => {
+  if (!outBlob) return;
+  const a=document.createElement('a'); a.href=outURL; a.download=`product-${Date.now()}.png`;
+  document.body.appendChild(a); a.click(); a.remove();
+};
+const mkFile = () => new File([outBlob], `product-${Date.now()}.png`, {type:'image/png'});
+if (navigator.canShare && navigator.canShare({files:[new File([''],'a.png',{type:'image/png'})]})){
+  $('#share').style.display='';
+  $('#share').onclick = () => navigator.share({files:[mkFile()]}).catch(()=>{});
+}
+$('#again').onclick = () => { show('cam'); };
+</script>
+</body>
+</html>
